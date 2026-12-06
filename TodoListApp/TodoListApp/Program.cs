@@ -106,12 +106,7 @@ class Program
 
         if (todoCount == todos.Length)
         {
-            string[] expandedTodos = new string[todos.Length * GrowthFactor];
-            for (int i = 0; i < todoCount; i++)
-            {
-                expandedTodos[i] = todos[i];
-            }
-            todos = expandedTodos;
+            ExpandTodos();
         }
 
         todos[todoCount] = todoText;
@@ -126,5 +121,15 @@ class Program
         {
             Console.WriteLine($"  {todos[i]}");
         }
+    }
+
+    static void ExpandTodos()
+    {
+        string[] expandedTodos = new string[todos.Length * GrowthFactor];
+        for (int i = 0; i < todoCount; i++)
+        {
+            expandedTodos[i] = todos[i];
+        }
+        todos = expandedTodos;
     }
 }
