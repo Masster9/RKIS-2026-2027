@@ -95,7 +95,7 @@ class Program
                 AddTodo(argument);
                 break;
             case ViewCommand:
-                ViewTodos();
+                ViewTodos(argument);
                 break;
             case DoneCommand:
                 MarkTodoDone(argument);
@@ -173,19 +173,69 @@ class Program
         }
     }
 
-    static void ViewTodos()
+    static void ViewTodos(string argument)
     {
+        string[] flags = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        bool showIndex = false;
+        bool showStatus = false;
+        bool showDate = false;
+        foreach (string flag in flags)
+        {
+            switch (flag)
+            {
+                case "--all": showIndex = showStatus = showDate = true; break;
+                case "--index": showIndex = true; break;
+                case "--status": showStatus = true; break;
+                case "--update-date": showDate = true; break;
+                default:
+                    if (!flag.StartsWith('-') || flag.Length < 2 || flag[1..].Any(ch => !"isda".Contains(ch)))
+                    {
+                        Console.WriteLine($"Неизвестный флаг: {flag}");
+                        return;
+                    }
+                    showIndex |= flag.Contains('i') || flag.Contains('a');
+                    showStatus |= flag.Contains('s') || flag.Contains('a');
+                    showDate |= flag.Contains('d') || flag.Contains('a');
+                    break;
+            }
+        }
+
         if (todoCount == 0)
         {
             Console.WriteLine("Список задач пуст");
             return;
         }
 
+        const int textWidth = 33;
+        const int statusWidth = 14;
+        const int indexWidth = 5;
+        string heading = showIndex ? $"{"№",indexWidth} | " : "";
+        heading += $"{"Задача",-textWidth}";
+        if (showStatus)
+            heading += $" | {"Статус",-statusWidth}";
+        if (showDate)
+            heading += " | Дата изменения";
+        Console.WriteLine(heading.TrimEnd());
+
         for (int i = 0; i < todoCount; i++)
         {
-            string status = statuses[i] ? DoneText : NotDoneText;
-            Console.WriteLine($"{i + 1} {todos[i]} {status} {dates[i].ToString(DateFormat)}");
+            string text = ShortText(todos[i]);
+            string row = showIndex ? $"{i + 1,indexWidth} | " : "";
+            row += $"{text,-textWidth}";
+            if (showStatus)
+                row += $" | {(statuses[i] ? DoneText : NotDoneText),-statusWidth}";
+            if (showDate)
+                row += $" | {dates[i].ToString(DateFormat)}";
+            Console.WriteLine(row.TrimEnd());
         }
+    }
+
+
+    static string ShortText(string text)
+    {
+        const int maxLength = 30;
+        string singleLine = text.Replace('\r', ' ').Replace('\n', ' ');
+        return singleLine.Length > maxLength ? singleLine[..maxLength] + "..." : singleLine;
     }
 
     static void MarkTodoDone(string argument)
