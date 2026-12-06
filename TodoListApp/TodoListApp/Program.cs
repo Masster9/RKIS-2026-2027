@@ -5,6 +5,9 @@ class Program
     const int InitialCapacity = 2;
     const int GrowthFactor = 2;
     const string Prompt = "> ";
+    const string DateFormat = "dd.MM.yyyy HH:mm";
+    const string DoneText = "сделано";
+    const string NotDoneText = "не сделано";
 
     const string HelpCommand = "help";
     const string ProfileCommand = "profile";
@@ -99,7 +102,7 @@ class Program
 
     static void AddTodo(string argument)
     {
-        string todoText = argument.Trim().Trim('"');
+        string todoText = ExtractText(argument);
         if (todoText == string.Empty)
         {
             Console.WriteLine($"Укажите текст задачи: {AddCommand} \"текст задачи\"");
@@ -112,17 +115,30 @@ class Program
         }
 
         todos[todoCount] = todoText;
+        statuses[todoCount] = false;
+        dates[todoCount] = DateTime.Now;
         todoCount++;
         Console.WriteLine($"Задача добавлена: {todoText}");
     }
 
     static void ViewTodos()
     {
-        Console.WriteLine("Задачи:");
+        if (todoCount == 0)
+        {
+            Console.WriteLine("Список задач пуст");
+            return;
+        }
+
         for (int i = 0; i < todoCount; i++)
         {
-            Console.WriteLine($"  {todos[i]}");
+            string status = statuses[i] ? DoneText : NotDoneText;
+            Console.WriteLine($"{i + 1} {todos[i]} {status} {dates[i].ToString(DateFormat)}");
         }
+    }
+
+    static string ExtractText(string argument)
+    {
+        return argument.Trim().Trim('"');
     }
 
     static void ExpandArrays()
