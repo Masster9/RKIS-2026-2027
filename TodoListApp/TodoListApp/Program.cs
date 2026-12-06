@@ -97,6 +97,9 @@ class Program
             case ViewCommand:
                 ViewTodos(argument);
                 break;
+            case ReadCommand:
+                ReadTodo(argument);
+                break;
             case DoneCommand:
                 MarkTodoDone(argument);
                 break;
@@ -118,7 +121,9 @@ class Program
         Console.WriteLine($"  {HelpCommand,-8} - список команд");
         Console.WriteLine($"  {ProfileCommand,-8} - данные пользователя");
         Console.WriteLine($"  {AddCommand} \"текст задачи\" - добавить задачу");
-        Console.WriteLine($"  {ViewCommand,-8} - показать все задачи");
+        Console.WriteLine($"  {ViewCommand,-8} [-isda] - показать задачи. Флаги: --index, --status, --update-date, --all");
+        Console.WriteLine($"  {ReadCommand} <idx> - прочитать задачу целиком");
+        Console.WriteLine($"  {AddCommand} --multiline (-m) - многострочная задача, завершить строкой !end");
         Console.WriteLine($"  {DoneCommand} <idx> - отметить задачу выполненной");
         Console.WriteLine($"  {DeleteCommand} <idx> - удалить задачу");
         Console.WriteLine($"  {UpdateCommand} <idx> \"новый текст\" - изменить текст задачи");
@@ -236,6 +241,18 @@ class Program
         const int maxLength = 30;
         string singleLine = text.Replace('\r', ' ').Replace('\n', ' ');
         return singleLine.Length > maxLength ? singleLine[..maxLength] + "..." : singleLine;
+    }
+
+
+    static void ReadTodo(string argument)
+    {
+        int index = ParseIndex(argument);
+        if (index == InvalidIndex)
+            return;
+
+        Console.WriteLine(todos[index]);
+        Console.WriteLine($"Статус: {(statuses[index] ? "выполнена" : "не выполнена")}");
+        Console.WriteLine($"Дата изменения: {dates[index].ToString(DateFormat)}");
     }
 
     static void MarkTodoDone(string argument)
