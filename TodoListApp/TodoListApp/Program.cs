@@ -17,6 +17,7 @@ class Program
     const string DoneCommand = "done";
     const string DeleteCommand = "delete";
     const string UpdateCommand = "update";
+    const string ReadCommand = "read";
     const string ExitCommand = "exit";
 
     static string firstName;
@@ -35,7 +36,7 @@ class Program
         RunCommandLoop();
     }
 
-    static string ReadInput(string message)
+    static string? ReadInput(string message)
     {
         Console.Write(message);
         return Console.ReadLine();
@@ -43,10 +44,17 @@ class Program
 
     static void ReadProfile()
     {
-        firstName = ReadInput("Введите имя: ");
-        lastName = ReadInput("Введите фамилию: ");
-        birthYear = int.Parse(ReadInput("Введите год рождения: "));
-
+        firstName = ReadInput("Введите имя: ") ?? string.Empty;
+        lastName = ReadInput("Введите фамилию: ") ?? string.Empty;
+        while (true)
+        {
+            string? input = ReadInput("Введите год рождения: ");
+            if (input is null)
+                return;
+            if (int.TryParse(input, out birthYear) && birthYear > 0 && birthYear <= DateTime.Now.Year)
+                break;
+            Console.WriteLine("Введите корректный год рождения.");
+        }
         int age = DateTime.Now.Year - birthYear;
         Console.WriteLine($"Добавлен пользователь {firstName} {lastName}, возраст - {age}");
     }
@@ -55,7 +63,13 @@ class Program
     {
         while (true)
         {
-            string[] inputParts = ReadInput(Prompt).Split(' ', 2);
+            string? input = ReadInput(Prompt);
+            if (input is null)
+                break;
+
+            string[] inputParts = input.Trim().Split(' ', 2);
+            if (inputParts[0].Length == 0)
+                continue;
             string command = inputParts[0];
             string argument = inputParts.Length > 1 ? inputParts[1] : string.Empty;
 
@@ -119,8 +133,14 @@ class Program
 
     static void AddTodo(string argument)
     {
-        string todoText = ExtractText(argument);
-        if (todoText == string.Empty)
+        string? todoText = argument.Trim() switch
+        {
+            "--multiline" or "--multi-line" or "-m" => ReadMultiline(),
+            _ => ExtractText(argument)
+        };
+        if (todoText is null)
+            return;
+        if (string.IsNullOrWhiteSpace(todoText))
         {
             Console.WriteLine($"Укажите текст задачи: {AddCommand} \"текст задачи\"");
             return;
@@ -136,6 +156,21 @@ class Program
         dates[todoCount] = DateTime.Now;
         todoCount++;
         Console.WriteLine($"Задача добавлена: {todoText}");
+    }
+
+
+    static string? ReadMultiline()
+    {
+        var lines = new List<string>();
+        while (true)
+        {
+            string? line = ReadInput(Prompt);
+            if (line is null)
+                return null;
+            if (line == "!end")
+                return string.Join('\n', lines);
+            lines.Add(line);
+        }
     }
 
     static void ViewTodos()
@@ -212,7 +247,8 @@ class Program
 
     static string ExtractText(string argument)
     {
-        return argument.Trim().Trim('"');
+        string text = argument.Trim();
+        return text.Length >= 2 && text[0] == '"' && text[^1] == '"' ? text[1..^1] : text;
     }
 
     static int ParseIndex(string argument)
