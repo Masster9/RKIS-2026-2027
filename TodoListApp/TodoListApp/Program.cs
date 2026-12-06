@@ -12,27 +12,41 @@ class Program
     const string ViewCommand = "view";
     const string ExitCommand = "exit";
 
+    static string firstName;
+    static string lastName;
+    static int birthYear;
+
+    static string[] todos = new string[InitialCapacity];
+    static int todoCount = 0;
+
     static void Main(string[] args)
     {
         Console.WriteLine("Работу выполнили Киснер и Маркелов");
+        ReadProfile();
+        RunCommandLoop();
+    }
 
-        Console.Write("Введите имя: ");
-        string firstName = Console.ReadLine();
-        Console.Write("Введите фамилию: ");
-        string lastName = Console.ReadLine();
-        Console.Write("Введите год рождения: ");
-        int birthYear = int.Parse(Console.ReadLine());
+    static string ReadInput(string message)
+    {
+        Console.Write(message);
+        return Console.ReadLine();
+    }
+
+    static void ReadProfile()
+    {
+        firstName = ReadInput("Введите имя: ");
+        lastName = ReadInput("Введите фамилию: ");
+        birthYear = int.Parse(ReadInput("Введите год рождения: "));
 
         int age = DateTime.Now.Year - birthYear;
         Console.WriteLine($"Добавлен пользователь {firstName} {lastName}, возраст - {age}");
+    }
 
-        string[] todos = new string[InitialCapacity];
-        int todoCount = 0;
-
+    static void RunCommandLoop()
+    {
         while (true)
         {
-            Console.Write(Prompt);
-            string[] inputParts = Console.ReadLine().Split(' ', 2);
+            string[] inputParts = ReadInput(Prompt).Split(' ', 2);
             string command = inputParts[0];
             string argument = inputParts.Length > 1 ? inputParts[1] : string.Empty;
 
@@ -40,55 +54,77 @@ class Program
             {
                 break;
             }
+            ExecuteCommand(command, argument);
+        }
+    }
 
-            if (command == HelpCommand)
-            {
-                Console.WriteLine("Доступные команды:");
-                Console.WriteLine($"  {HelpCommand,-8} - список команд");
-                Console.WriteLine($"  {ProfileCommand,-8} - данные пользователя");
-                Console.WriteLine($"  {AddCommand} \"текст задачи\" - добавить задачу");
-                Console.WriteLine($"  {ViewCommand,-8} - показать все задачи");
-                Console.WriteLine($"  {ExitCommand,-8} - выход из программы");
-            }
-            else if (command == ProfileCommand)
-            {
-                Console.WriteLine($"{firstName} {lastName}, {birthYear}");
-            }
-            else if (command == AddCommand)
-            {
-                string todoText = argument.Trim().Trim('"');
-                if (todoText == string.Empty)
-                {
-                    Console.WriteLine($"Укажите текст задачи: {AddCommand} \"текст задачи\"");
-                    continue;
-                }
-
-                if (todoCount == todos.Length)
-                {
-                    string[] expandedTodos = new string[todos.Length * GrowthFactor];
-                    for (int i = 0; i < todoCount; i++)
-                    {
-                        expandedTodos[i] = todos[i];
-                    }
-                    todos = expandedTodos;
-                }
-
-                todos[todoCount] = todoText;
-                todoCount++;
-                Console.WriteLine($"Задача добавлена: {todoText}");
-            }
-            else if (command == ViewCommand)
-            {
-                Console.WriteLine("Задачи:");
-                for (int i = 0; i < todoCount; i++)
-                {
-                    Console.WriteLine($"  {todos[i]}");
-                }
-            }
-            else
-            {
+    static void ExecuteCommand(string command, string argument)
+    {
+        switch (command)
+        {
+            case HelpCommand:
+                ShowHelp();
+                break;
+            case ProfileCommand:
+                ShowProfile();
+                break;
+            case AddCommand:
+                AddTodo(argument);
+                break;
+            case ViewCommand:
+                ViewTodos();
+                break;
+            default:
                 Console.WriteLine($"Неизвестная команда. Введите {HelpCommand}, чтобы увидеть список команд");
+                break;
+        }
+    }
+
+    static void ShowHelp()
+    {
+        Console.WriteLine("Доступные команды:");
+        Console.WriteLine($"  {HelpCommand,-8} - список команд");
+        Console.WriteLine($"  {ProfileCommand,-8} - данные пользователя");
+        Console.WriteLine($"  {AddCommand} \"текст задачи\" - добавить задачу");
+        Console.WriteLine($"  {ViewCommand,-8} - показать все задачи");
+        Console.WriteLine($"  {ExitCommand,-8} - выход из программы");
+    }
+
+    static void ShowProfile()
+    {
+        Console.WriteLine($"{firstName} {lastName}, {birthYear}");
+    }
+
+    static void AddTodo(string argument)
+    {
+        string todoText = argument.Trim().Trim('"');
+        if (todoText == string.Empty)
+        {
+            Console.WriteLine($"Укажите текст задачи: {AddCommand} \"текст задачи\"");
+            return;
+        }
+
+        if (todoCount == todos.Length)
+        {
+            string[] expandedTodos = new string[todos.Length * GrowthFactor];
+            for (int i = 0; i < todoCount; i++)
+            {
+                expandedTodos[i] = todos[i];
             }
+            todos = expandedTodos;
+        }
+
+        todos[todoCount] = todoText;
+        todoCount++;
+        Console.WriteLine($"Задача добавлена: {todoText}");
+    }
+
+    static void ViewTodos()
+    {
+        Console.WriteLine("Задачи:");
+        for (int i = 0; i < todoCount; i++)
+        {
+            Console.WriteLine($"  {todos[i]}");
         }
     }
 }
