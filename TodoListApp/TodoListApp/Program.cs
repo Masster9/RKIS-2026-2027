@@ -16,6 +16,7 @@ class Program
     const string ViewCommand = "view";
     const string DoneCommand = "done";
     const string DeleteCommand = "delete";
+    const string UpdateCommand = "update";
     const string ExitCommand = "exit";
 
     static string firstName;
@@ -88,6 +89,9 @@ class Program
             case DeleteCommand:
                 DeleteTodo(argument);
                 break;
+            case UpdateCommand:
+                UpdateTodo(argument);
+                break;
             default:
                 Console.WriteLine($"Неизвестная команда. Введите {HelpCommand}, чтобы увидеть список команд");
                 break;
@@ -103,6 +107,7 @@ class Program
         Console.WriteLine($"  {ViewCommand,-8} - показать все задачи");
         Console.WriteLine($"  {DoneCommand} <idx> - отметить задачу выполненной");
         Console.WriteLine($"  {DeleteCommand} <idx> - удалить задачу");
+        Console.WriteLine($"  {UpdateCommand} <idx> \"новый текст\" - изменить текст задачи");
         Console.WriteLine($"  {ExitCommand,-8} - выход из программы");
         Console.WriteLine("  <idx> - номер задачи из списка view");
     }
@@ -182,6 +187,27 @@ class Program
         statuses[todoCount] = false;
         dates[todoCount] = default;
         Console.WriteLine($"Задача удалена: {deletedText}");
+    }
+
+    static void UpdateTodo(string argument)
+    {
+        string[] argumentParts = argument.Split(' ', 2);
+        int index = ParseIndex(argumentParts[0]);
+        if (index == InvalidIndex)
+        {
+            return;
+        }
+
+        string newText = argumentParts.Length > 1 ? ExtractText(argumentParts[1]) : string.Empty;
+        if (newText == string.Empty)
+        {
+            Console.WriteLine($"Укажите новый текст: {UpdateCommand} <idx> \"новый текст\"");
+            return;
+        }
+
+        todos[index] = newText;
+        dates[index] = DateTime.Now;
+        Console.WriteLine($"Задача {index + 1} обновлена: {newText}");
     }
 
     static string ExtractText(string argument)
