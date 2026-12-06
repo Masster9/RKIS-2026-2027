@@ -15,6 +15,7 @@ class Program
     const string AddCommand = "add";
     const string ViewCommand = "view";
     const string DoneCommand = "done";
+    const string DeleteCommand = "delete";
     const string ExitCommand = "exit";
 
     static string firstName;
@@ -84,6 +85,9 @@ class Program
             case DoneCommand:
                 MarkTodoDone(argument);
                 break;
+            case DeleteCommand:
+                DeleteTodo(argument);
+                break;
             default:
                 Console.WriteLine($"Неизвестная команда. Введите {HelpCommand}, чтобы увидеть список команд");
                 break;
@@ -98,6 +102,7 @@ class Program
         Console.WriteLine($"  {AddCommand} \"текст задачи\" - добавить задачу");
         Console.WriteLine($"  {ViewCommand,-8} - показать все задачи");
         Console.WriteLine($"  {DoneCommand} <idx> - отметить задачу выполненной");
+        Console.WriteLine($"  {DeleteCommand} <idx> - удалить задачу");
         Console.WriteLine($"  {ExitCommand,-8} - выход из программы");
         Console.WriteLine("  <idx> - номер задачи из списка view");
     }
@@ -154,6 +159,29 @@ class Program
         statuses[index] = true;
         dates[index] = DateTime.Now;
         Console.WriteLine($"Задача {index + 1} отмечена выполненной");
+    }
+
+    static void DeleteTodo(string argument)
+    {
+        int index = ParseIndex(argument);
+        if (index == InvalidIndex)
+        {
+            return;
+        }
+
+        string deletedText = todos[index];
+        for (int i = index; i < todoCount - 1; i++)
+        {
+            todos[i] = todos[i + 1];
+            statuses[i] = statuses[i + 1];
+            dates[i] = dates[i + 1];
+        }
+
+        todoCount--;
+        todos[todoCount] = null;
+        statuses[todoCount] = false;
+        dates[todoCount] = default;
+        Console.WriteLine($"Задача удалена: {deletedText}");
     }
 
     static string ExtractText(string argument)
