@@ -17,6 +17,8 @@ class Program
     static int birthYear;
 
     static string[] todos = new string[InitialCapacity];
+    static bool[] statuses = new bool[InitialCapacity];
+    static DateTime[] dates = new DateTime[InitialCapacity];
     static int todoCount = 0;
 
     static void Main(string[] args)
@@ -106,7 +108,7 @@ class Program
 
         if (todoCount == todos.Length)
         {
-            ExpandTodos();
+            ExpandArrays();
         }
 
         todos[todoCount] = todoText;
@@ -123,13 +125,22 @@ class Program
         }
     }
 
-    static void ExpandTodos()
+    static void ExpandArrays()
     {
-        string[] expandedTodos = new string[todos.Length * GrowthFactor];
+        int newCapacity = todos.Length * GrowthFactor;
+        string[] expandedTodos = new string[newCapacity];
+        bool[] expandedStatuses = new bool[newCapacity];
+        DateTime[] expandedDates = new DateTime[newCapacity];
+
         for (int i = 0; i < todoCount; i++)
         {
             expandedTodos[i] = todos[i];
+            expandedStatuses[i] = statuses[i];
+            expandedDates[i] = dates[i];
         }
+
         todos = expandedTodos;
+        statuses = expandedStatuses;
+        dates = expandedDates;
     }
 }
