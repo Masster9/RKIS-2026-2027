@@ -4,6 +4,7 @@ class Program
 {
     const int InitialCapacity = 2;
     const int GrowthFactor = 2;
+    const int InvalidIndex = -1;
     const string Prompt = "> ";
     const string DateFormat = "dd.MM.yyyy HH:mm";
     const string DoneText = "сделано";
@@ -13,6 +14,7 @@ class Program
     const string ProfileCommand = "profile";
     const string AddCommand = "add";
     const string ViewCommand = "view";
+    const string DoneCommand = "done";
     const string ExitCommand = "exit";
 
     static string firstName;
@@ -79,6 +81,9 @@ class Program
             case ViewCommand:
                 ViewTodos();
                 break;
+            case DoneCommand:
+                MarkTodoDone(argument);
+                break;
             default:
                 Console.WriteLine($"Неизвестная команда. Введите {HelpCommand}, чтобы увидеть список команд");
                 break;
@@ -92,7 +97,9 @@ class Program
         Console.WriteLine($"  {ProfileCommand,-8} - данные пользователя");
         Console.WriteLine($"  {AddCommand} \"текст задачи\" - добавить задачу");
         Console.WriteLine($"  {ViewCommand,-8} - показать все задачи");
+        Console.WriteLine($"  {DoneCommand} <idx> - отметить задачу выполненной");
         Console.WriteLine($"  {ExitCommand,-8} - выход из программы");
+        Console.WriteLine("  <idx> - номер задачи из списка view");
     }
 
     static void ShowProfile()
@@ -136,9 +143,32 @@ class Program
         }
     }
 
+    static void MarkTodoDone(string argument)
+    {
+        int index = ParseIndex(argument);
+        if (index == InvalidIndex)
+        {
+            return;
+        }
+
+        statuses[index] = true;
+        dates[index] = DateTime.Now;
+        Console.WriteLine($"Задача {index + 1} отмечена выполненной");
+    }
+
     static string ExtractText(string argument)
     {
         return argument.Trim().Trim('"');
+    }
+
+    static int ParseIndex(string argument)
+    {
+        if (!int.TryParse(argument, out int number) || number < 1 || number > todoCount)
+        {
+            Console.WriteLine($"Нет задачи с номером \"{argument}\". Номера задач можно посмотреть командой {ViewCommand}");
+            return InvalidIndex;
+        }
+        return number - 1;
     }
 
     static void ExpandArrays()
