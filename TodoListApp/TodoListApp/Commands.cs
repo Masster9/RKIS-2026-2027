@@ -24,7 +24,7 @@ public sealed class AddCommand(string text, bool multiline) : ChangeCommand
             added = new TodoItem(value);
             index = Todos.Count;
         }
-        Todos.Insert(index, added);
+        Todos.Insert(index, added.Copy());
         Changed = true;
         Console.WriteLine($"Задача добавлена: {added.Text}");
     }
@@ -102,11 +102,17 @@ public sealed class UpdateCommand(int index, string text) : ChangeCommand
     protected override void Revert() => Todos.Restore(Index, previous);
 }
 
-public sealed class ProfileCommand : ICommand
+public sealed class ProfileCommand(bool signOut) : ICommand
 {
-    public Profile Profile => AppInfo.CurrentProfile;
+    public bool SignOut { get; } = signOut;
 
-    public void Execute() => Console.WriteLine(Profile.GetInfo());
+    public void Execute()
+    {
+        if (SignOut)
+            AppInfo.SignOut();
+        else
+            Console.WriteLine(AppInfo.CurrentProfile.GetInfo());
+    }
 }
 
 public sealed class HelpCommand : ICommand
@@ -115,7 +121,7 @@ public sealed class HelpCommand : ICommand
     {
         Console.WriteLine("""
             help — показать команды
-            profile — данные пользователя
+            profile — данные пользователя, profile --out (-o) — сменить профиль
             add "текст" — создать задачу
             add --multiline (-m) — многострочный ввод до !end
             view [-isda] — таблица задач

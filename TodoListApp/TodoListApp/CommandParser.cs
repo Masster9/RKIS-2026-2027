@@ -12,7 +12,12 @@ public static class CommandParser
             "exit" => new ExitCommand(),
             "undo" => new UndoCommand(),
             "redo" => new RedoCommand(),
-            "profile" => new ProfileCommand(),
+            "profile" => args switch
+            {
+                "" => new ProfileCommand(false),
+                "--out" or "-o" => new ProfileCommand(true),
+                _ => new InvalidCommand("Введите profile или profile --out.")
+            },
             "add" => new AddCommand(ExtractText(args), args is "--multiline" or "--multi-line" or "-m"),
             "view" => ParseView(args),
             "read" => ParseIndex(args, i => new ReadCommand(i)),
