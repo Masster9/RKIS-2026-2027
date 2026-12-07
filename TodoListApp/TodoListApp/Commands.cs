@@ -19,6 +19,7 @@ public sealed class AddCommand(TodoList todos, string text, bool multiline) : IC
         }
 
         Todos.Add(new TodoItem(value));
+        FileManager.SaveTodos(Todos, Program.TodoFilePath);
         Console.WriteLine($"Задача добавлена: {value}");
     }
 }
@@ -51,7 +52,11 @@ public sealed class DoneCommand(TodoList todos, int index) : ICommand
     public TodoList Todos { get; } = todos;
     public int Index { get; } = index;
 
-    public void Execute() => Todos.GetItem(Index)?.MarkDone();
+    public void Execute()
+    {
+        Todos.GetItem(Index)?.MarkDone();
+        FileManager.SaveTodos(Todos, Program.TodoFilePath);
+    }
 }
 
 public sealed class DeleteCommand(TodoList todos, int index) : ICommand
@@ -59,7 +64,11 @@ public sealed class DeleteCommand(TodoList todos, int index) : ICommand
     public TodoList Todos { get; } = todos;
     public int Index { get; } = index;
 
-    public void Execute() => Todos.Delete(Index);
+    public void Execute()
+    {
+        Todos.Delete(Index);
+        FileManager.SaveTodos(Todos, Program.TodoFilePath);
+    }
 }
 
 public sealed class UpdateCommand(TodoList todos, int index, string text) : ICommand
@@ -68,7 +77,11 @@ public sealed class UpdateCommand(TodoList todos, int index, string text) : ICom
     public int Index { get; } = index;
     public string Text { get; } = text;
 
-    public void Execute() => Todos.GetItem(Index)?.UpdateText(Text);
+    public void Execute()
+    {
+        Todos.GetItem(Index)?.UpdateText(Text);
+        FileManager.SaveTodos(Todos, Program.TodoFilePath);
+    }
 }
 
 public sealed class ProfileCommand(Profile profile) : ICommand
