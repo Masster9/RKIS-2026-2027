@@ -2,31 +2,41 @@ namespace TodoListApp;
 
 public static class CommandParser
 {
+    private static readonly Dictionary<string, Func<string, ICommand>> commandHandlers =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["help"] = _ => new HelpCommand(),
+            ["exit"] = _ => new ExitCommand(),
+            ["undo"] = _ => new UndoCommand(),
+            ["redo"] = _ => new RedoCommand(),
+            ["profile"] = ParseProfile,
+            ["add"] = ParseAdd,
+            ["view"] = ParseView,
+            ["read"] = args => ParseIndex(args, i => new ReadCommand(i)),
+            ["status"] = ParseStatus,
+            ["delete"] = args => ParseIndex(args, i => new DeleteCommand(i)),
+            ["update"] = ParseUpdate
+        };
+
     public static ICommand Parse(string inputString)
     {
         string[] parts = inputString.Trim().Split(' ', 2, StringSplitOptions.TrimEntries);
         string args = parts.Length > 1 ? parts[1] : "";
-        return parts[0].ToLowerInvariant() switch
-        {
-            "help" => new HelpCommand(),
-            "exit" => new ExitCommand(),
-            "undo" => new UndoCommand(),
-            "redo" => new RedoCommand(),
-            "profile" => args switch
-            {
-                "" => new ProfileCommand(false),
-                "--out" or "-o" => new ProfileCommand(true),
-                _ => new InvalidCommand("Введите profile или profile --out.")
-            },
-            "add" => new AddCommand(ExtractText(args), args is "--multiline" or "--multi-line" or "-m"),
-            "view" => ParseView(args),
-            "read" => ParseIndex(args, i => new ReadCommand(i)),
-            "status" => ParseStatus(args),
-            "delete" => ParseIndex(args, i => new DeleteCommand(i)),
-            "update" => ParseUpdate(args),
-            _ => new InvalidCommand("Неизвестная команда. Введите help.")
-        };
+        if (commandHandlers.TryGetValue(parts[0], out var handler))
+            return handler(args);
+
+        return new InvalidCommand("Неизвестная команда. Введите help.");
     }
+
+    private static ICommand ParseProfile(string args) => args switch
+    {
+        "" => new ProfileCommand(false),
+        "--out" or "-o" => new ProfileCommand(true),
+        _ => new InvalidCommand("Введите profile или profile --out.")
+    };
+
+    private static ICommand ParseAdd(string args) =>
+        new AddCommand(ExtractText(args), args is "--multiline" or "--multi-line" or "-m");
 
     private static ICommand ParseView(string args)
     {
