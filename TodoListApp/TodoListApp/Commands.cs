@@ -68,7 +68,7 @@ public sealed class StatusCommand(int index, TodoStatus status) : ChangeCommand
         Changed = true;
     }
 
-    protected override void Revert() => Todos.Restore(Index, previous);
+    protected override void Revert() => Todos.Restore(Index, previous, statusChanged: true);
 }
 
 public sealed class DeleteCommand(int index) : ChangeCommand

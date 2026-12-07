@@ -20,19 +20,51 @@ public sealed class TodoList : IEnumerable<TodoItem>
 
     public TodoItem this[int index] => items[index];
 
+    public event Action<TodoItem>? OnTodoAdded;
+    public event Action<TodoItem>? OnTodoDeleted;
+    public event Action<TodoItem>? OnTodoUpdated;
+    public event Action<TodoItem>? OnStatusChanged;
+
     public void Add(TodoItem item) => Insert(Count, item);
 
-    internal void Insert(int index, TodoItem item) => items.Insert(index, item);
+    internal void Insert(int index, TodoItem item)
+    {
+        items.Insert(index, item);
+        OnTodoAdded?.Invoke(item);
+    }
 
-    public void Update(int index, string text) => this[index].UpdateText(text);
+    public void Update(int index, string text)
+    {
+        TodoItem item = this[index];
+        item.UpdateText(text);
+        OnTodoUpdated?.Invoke(item);
+    }
 
-    internal void Restore(int index, TodoItem item) => items[index] = item.Copy();
+    internal void Restore(int index, TodoItem previous, bool statusChanged = false)
+    {
+        TodoItem item = previous.Copy();
+        items[index] = item;
+        if (statusChanged)
+            OnStatusChanged?.Invoke(item);
+        else
+            OnTodoUpdated?.Invoke(item);
+    }
 
-    public void Delete(int index) => items.RemoveAt(index);
+    public void Delete(int index)
+    {
+        TodoItem item = this[index];
+        items.RemoveAt(index);
+        OnTodoDeleted?.Invoke(item);
+    }
 
     public TodoItem? GetItem(int index) => index >= 0 && index < Count ? this[index] : null;
 
-    public void SetStatus(int index, TodoStatus status) => this[index].SetStatus(status);
+    public void SetStatus(int index, TodoStatus status)
+    {
+        TodoItem item = this[index];
+        item.SetStatus(status);
+        OnStatusChanged?.Invoke(item);
+    }
 
     public IEnumerator<TodoItem> GetEnumerator()
     {

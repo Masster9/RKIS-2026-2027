@@ -60,6 +60,16 @@ public static class FileManager
     internal static bool TryParseBirthYear(string input, out int year) =>
         int.TryParse(input, out year) && year > 0 && year <= DateTime.Now.Year;
 
+    internal static void SubscribeToChanges(TodoList todos, string filePath)
+    {
+        void SaveTodoList(TodoItem _) => SaveTodos(todos, filePath);
+
+        todos.OnTodoAdded += SaveTodoList;
+        todos.OnTodoDeleted += SaveTodoList;
+        todos.OnTodoUpdated += SaveTodoList;
+        todos.OnStatusChanged += SaveTodoList;
+    }
+
     public static void SaveTodos(TodoList todos, string filePath)
     {
         var lines = new List<string> { "Index;Text;Status;LastUpdate" };

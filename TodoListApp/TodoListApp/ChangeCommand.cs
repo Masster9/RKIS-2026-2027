@@ -9,15 +9,9 @@ public abstract class ChangeCommand : ICommand
     {
         Changed = false;
         Apply();
-        if (Changed)
-            Save();
     }
 
-    public void Unexecute()
-    {
-        Revert();
-        Save();
-    }
+    public void Unexecute() => Revert();
 
     protected abstract void Apply();
     protected abstract void Revert();
@@ -31,6 +25,4 @@ public abstract class ChangeCommand : ICommand
             AppInfo.RedoStack.Clear();
         }
     }
-
-    private static void Save() => FileManager.SaveTodos(Todos, Program.TodoFilePath);
 }

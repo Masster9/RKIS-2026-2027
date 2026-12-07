@@ -4,7 +4,6 @@ namespace TodoListApp;
 class Program
 {
     const string Prompt = "> ";
-    internal static string TodoFilePath { get; private set; } = "";
     internal static bool ExitRequested { get; set; }
 
     static void Main()
@@ -122,11 +121,12 @@ class Program
 
     private static void OpenProfile(string dataDir, Profile profile, bool importLegacy = false)
     {
-        TodoFilePath = Path.Combine(dataDir, $"todos_{profile.Id}.csv");
-        TodoList todos = FileManager.LoadTodos(importLegacy ? Path.Combine(dataDir, "todo.csv") : TodoFilePath);
-        if (!File.Exists(TodoFilePath))
-            FileManager.SaveTodos(todos, TodoFilePath);
+        string todoFilePath = Path.Combine(dataDir, $"todos_{profile.Id}.csv");
+        TodoList todos = FileManager.LoadTodos(importLegacy ? Path.Combine(dataDir, "todo.csv") : todoFilePath);
+        if (!File.Exists(todoFilePath))
+            FileManager.SaveTodos(todos, todoFilePath);
         AppInfo.SignIn(profile, todos);
+        FileManager.SubscribeToChanges(AppInfo.Todos, todoFilePath);
     }
 
     private static string? ReadInput(string message)
