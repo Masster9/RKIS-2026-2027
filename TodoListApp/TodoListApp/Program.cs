@@ -15,7 +15,6 @@ class Program
         TodoFilePath = Path.Combine(dataDir, "todo.csv");
 
         Profile? entered;
-        TodoList todos;
         try
         {
             FileManager.EnsureDataDirectory(dataDir);
@@ -25,9 +24,10 @@ class Program
             if (!File.Exists(profilePath))
                 FileManager.SaveProfile(entered, profilePath);
 
-            todos = FileManager.LoadTodos(TodoFilePath);
+            AppInfo.CurrentProfile = entered;
+            AppInfo.Todos = FileManager.LoadTodos(TodoFilePath);
             if (!File.Exists(TodoFilePath))
-                FileManager.SaveTodos(todos, TodoFilePath);
+                FileManager.SaveTodos(AppInfo.Todos, TodoFilePath);
         }
         catch (IOException error)
         {
@@ -42,7 +42,7 @@ class Program
             if (string.IsNullOrWhiteSpace(input))
                 continue;
 
-            ICommand command = CommandParser.Parse(input, todos, entered);
+            ICommand command = CommandParser.Parse(input);
             try
             {
                 command.Execute();

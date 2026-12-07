@@ -1,9 +1,9 @@
 #nullable enable
 namespace TodoListApp;
 
-public sealed class AddCommand(TodoList todos, string text, bool multiline) : ICommand
+public sealed class AddCommand(string text, bool multiline) : ICommand
 {
-    public TodoList Todos { get; } = todos;
+    public TodoList Todos => AppInfo.Todos;
     public string Text { get; } = text;
     public bool Multiline { get; } = multiline;
 
@@ -24,9 +24,9 @@ public sealed class AddCommand(TodoList todos, string text, bool multiline) : IC
     }
 }
 
-public sealed class ViewCommand(TodoList todos, bool showIndex, bool showDone, bool showDate) : ICommand
+public sealed class ViewCommand(bool showIndex, bool showDone, bool showDate) : ICommand
 {
-    public TodoList Todos { get; } = todos;
+    public TodoList Todos => AppInfo.Todos;
     public bool ShowIndex { get; } = showIndex;
     public bool ShowDone { get; } = showDone;
     public bool ShowDate { get; } = showDate;
@@ -34,9 +34,9 @@ public sealed class ViewCommand(TodoList todos, bool showIndex, bool showDone, b
     public void Execute() => Todos.View(ShowIndex, ShowDone, ShowDate);
 }
 
-public sealed class ReadCommand(TodoList todos, int index) : ICommand
+public sealed class ReadCommand(int index) : ICommand
 {
-    public TodoList Todos { get; } = todos;
+    public TodoList Todos => AppInfo.Todos;
     public int Index { get; } = index;
 
     public void Execute()
@@ -47,9 +47,9 @@ public sealed class ReadCommand(TodoList todos, int index) : ICommand
     }
 }
 
-public sealed class StatusCommand(TodoList todos, int index, TodoStatus status) : ICommand
+public sealed class StatusCommand(int index, TodoStatus status) : ICommand
 {
-    public TodoList Todos { get; } = todos;
+    public TodoList Todos => AppInfo.Todos;
     public int Index { get; } = index;
     public TodoStatus Status { get; } = status;
 
@@ -60,9 +60,9 @@ public sealed class StatusCommand(TodoList todos, int index, TodoStatus status) 
     }
 }
 
-public sealed class DeleteCommand(TodoList todos, int index) : ICommand
+public sealed class DeleteCommand(int index) : ICommand
 {
-    public TodoList Todos { get; } = todos;
+    public TodoList Todos => AppInfo.Todos;
     public int Index { get; } = index;
 
     public void Execute()
@@ -72,9 +72,9 @@ public sealed class DeleteCommand(TodoList todos, int index) : ICommand
     }
 }
 
-public sealed class UpdateCommand(TodoList todos, int index, string text) : ICommand
+public sealed class UpdateCommand(int index, string text) : ICommand
 {
-    public TodoList Todos { get; } = todos;
+    public TodoList Todos => AppInfo.Todos;
     public int Index { get; } = index;
     public string Text { get; } = text;
 
@@ -85,9 +85,9 @@ public sealed class UpdateCommand(TodoList todos, int index, string text) : ICom
     }
 }
 
-public sealed class ProfileCommand(Profile profile) : ICommand
+public sealed class ProfileCommand : ICommand
 {
-    public Profile Profile { get; } = profile;
+    public Profile Profile => AppInfo.CurrentProfile;
 
     public void Execute() => Console.WriteLine(Profile.GetInfo());
 }
