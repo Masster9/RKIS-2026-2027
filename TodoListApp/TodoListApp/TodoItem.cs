@@ -5,10 +5,15 @@ public sealed class TodoItem
     internal const string DateFormat = "dd.MM.yyyy HH:mm";
     private const int PreviewLength = 30;
 
-    public TodoItem(string text)
+    public TodoItem(string text) : this(text, false, DateTime.Now)
+    {
+    }
+
+    internal TodoItem(string text, bool isDone, DateTime lastUpdate)
     {
         Text = text;
-        LastUpdate = DateTime.Now;
+        IsDone = isDone;
+        LastUpdate = lastUpdate;
     }
 
     public string Text { get; private set; }
