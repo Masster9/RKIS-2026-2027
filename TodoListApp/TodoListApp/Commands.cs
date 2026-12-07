@@ -47,14 +47,15 @@ public sealed class ReadCommand(TodoList todos, int index) : ICommand
     }
 }
 
-public sealed class DoneCommand(TodoList todos, int index) : ICommand
+public sealed class StatusCommand(TodoList todos, int index, TodoStatus status) : ICommand
 {
     public TodoList Todos { get; } = todos;
     public int Index { get; } = index;
+    public TodoStatus Status { get; } = status;
 
     public void Execute()
     {
-        Todos.GetItem(Index)?.MarkDone();
+        Todos.SetStatus(Index, Status);
         FileManager.SaveTodos(Todos, Program.TodoFilePath);
     }
 }
@@ -103,7 +104,7 @@ public sealed class HelpCommand : ICommand
             view [-isda] — таблица задач
               --index (-i), --status (-s), --update-date (-d), --all (-a)
             read <idx> — прочитать задачу целиком
-            done <idx> — отметить задачу выполненной
+            status <idx> <статус> — NotStarted, InProgress, Completed, Postponed, Failed
             delete <idx> — удалить задачу
             update <idx> "новый текст" — изменить текст
             exit — выйти из программы

@@ -1,39 +1,30 @@
 #nullable enable
+using System.Collections;
+
 namespace TodoListApp;
 
-public sealed class TodoList
+public sealed class TodoList : IEnumerable<TodoItem>
 {
-    private TodoItem[] items = new TodoItem[2];
-    public int Count { get; private set; }
+    private readonly List<TodoItem> items = new();
+    public int Count => items.Count;
 
-    public void Add(TodoItem item)
+    public TodoItem this[int index] => items[index];
+
+    public void Add(TodoItem item) => items.Add(item);
+
+    public void Delete(int index) => items.RemoveAt(index);
+
+    public TodoItem? GetItem(int index) => index >= 0 && index < Count ? this[index] : null;
+
+    public void SetStatus(int index, TodoStatus status) => this[index].SetStatus(status);
+
+    public IEnumerator<TodoItem> GetEnumerator()
     {
-        if (Count == items.Length)
-        {
-            IncreaseArray(items, item);
-            return;
-        }
-
-        items[Count++] = item;
+        foreach (TodoItem item in items)
+            yield return item;
     }
 
-    private void IncreaseArray(TodoItem[] current, TodoItem item)
-    {
-        items = new TodoItem[current.Length * 2];
-        Array.Copy(current, items, current.Length);
-        items[Count++] = item;
-    }
-
-    public void Delete(int index)
-    {
-        if (GetItem(index) is null)
-            return;
-
-        Array.Copy(items, index + 1, items, index, Count - index - 1);
-        Array.Clear(items, --Count, 1);
-    }
-
-    public TodoItem? GetItem(int index) => index >= 0 && index < Count ? items[index] : null;
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     public void View(bool showIndex, bool showDone, bool showDate)
     {

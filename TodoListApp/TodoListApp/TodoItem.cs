@@ -5,24 +5,24 @@ public sealed class TodoItem
     internal const string DateFormat = "dd.MM.yyyy HH:mm";
     private const int PreviewLength = 30;
 
-    public TodoItem(string text) : this(text, false, DateTime.Now)
+    public TodoItem(string text) : this(text, TodoStatus.NotStarted, DateTime.Now)
     {
     }
 
-    internal TodoItem(string text, bool isDone, DateTime lastUpdate)
+    internal TodoItem(string text, TodoStatus status, DateTime lastUpdate)
     {
         Text = text;
-        IsDone = isDone;
+        Status = status;
         LastUpdate = lastUpdate;
     }
 
     public string Text { get; private set; }
-    public bool IsDone { get; private set; }
+    public TodoStatus Status { get; private set; }
     public DateTime LastUpdate { get; private set; }
 
-    public void MarkDone()
+    public void SetStatus(TodoStatus status)
     {
-        IsDone = true;
+        Status = status;
         LastUpdate = DateTime.Now;
     }
 
@@ -38,7 +38,7 @@ public sealed class TodoItem
         return singleLine.Length > PreviewLength ? singleLine[..PreviewLength] + "..." : singleLine;
     }
 
-    internal string StatusText => IsDone ? "выполнена" : "не выполнена";
+    internal string StatusText => Status.ToString();
 
     public string GetShortInfo() => $"{Preview()} {StatusText} {LastUpdate.ToString(DateFormat)}";
 

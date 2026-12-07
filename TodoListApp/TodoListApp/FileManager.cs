@@ -32,11 +32,11 @@ public static class FileManager
 
     public static void SaveTodos(TodoList todos, string filePath)
     {
-        var lines = new List<string> { "Index;Text;IsDone;LastUpdate" };
-        for (int i = 0; i < todos.Count; i++)
+        var lines = new List<string> { "Index;Text;Status;LastUpdate" };
+        int index = 0;
+        foreach (TodoItem item in todos)
         {
-            TodoItem item = todos.GetItem(i)!;
-            lines.Add($"{i};{Encode(item.Text)};{item.IsDone.ToString().ToLowerInvariant()};{item.LastUpdate:O}");
+            lines.Add($"{index++};{Encode(item.Text)};{item.Status.ToString()};{item.LastUpdate:O}");
         }
         WriteLines(filePath, lines);
     }
@@ -53,14 +53,29 @@ public static class FileManager
                 continue;
             string[] data = SplitRow(line);
             if (data.Length != 4 || !int.TryParse(data[0], out int index) || index != todos.Count ||
-                !bool.TryParse(data[2], out bool isDone) ||
+                !TryParseStoredStatus(data[2], out TodoStatus status) ||
                 !DateTime.TryParse(data[3], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime date))
             {
                 throw new InvalidDataException($"Неверная строка задач в файле {Path.GetFileName(filePath)}.");
             }
-            todos.Add(new TodoItem(Decode(data[1]), isDone, date));
+            todos.Add(new TodoItem(Decode(data[1]), status, date));
         }
         return todos;
+    }
+
+    private static bool TryParseStoredStatus(string value, out TodoStatus status)
+    {
+        if (bool.TryParse(value, out bool done))
+        {
+            status = done ? TodoStatus.Completed : TodoStatus.NotStarted;
+            return true;
+        }
+
+        status = default;
+        if (!Enum.TryParse<TodoStatus>(value, true, out var parsed) || !Enum.IsDefined(parsed))
+            return false;
+        status = Enum.Parse<TodoStatus>(value, true);
+        return true;
     }
 
     private static void WriteLines(string filePath, IEnumerable<string> lines)
