@@ -4,15 +4,36 @@ namespace TodoListApp;
 class Program
 {
     const string Prompt = "> ";
+    internal static string TodoFilePath { get; private set; } = "";
     internal static bool ExitRequested { get; set; }
 
     static void Main()
     {
         Console.WriteLine("Работу выполнили Киснер и Маркелов");
-        Profile? entered = ReadProfile();
-        if (entered is null)
+        string dataDir = Path.Combine(Environment.CurrentDirectory, "data");
+        string profilePath = Path.Combine(dataDir, "profile.txt");
+        TodoFilePath = Path.Combine(dataDir, "todo.csv");
+
+        Profile? entered;
+        TodoList todos;
+        try
+        {
+            FileManager.EnsureDataDirectory(dataDir);
+            entered = File.Exists(profilePath) ? FileManager.LoadProfile(profilePath) : ReadProfile();
+            if (entered is null)
+                return;
+            if (!File.Exists(profilePath))
+                FileManager.SaveProfile(entered, profilePath);
+
+            todos = FileManager.LoadTodos(TodoFilePath);
+            if (!File.Exists(TodoFilePath))
+                FileManager.SaveTodos(todos, TodoFilePath);
+        }
+        catch (IOException error)
+        {
+            Console.WriteLine($"Ошибка чтения данных: {error.Message}");
             return;
-        var todos = new TodoList();
+        }
         while (!ExitRequested)
         {
             string? input = ReadInput(Prompt);
@@ -22,7 +43,15 @@ class Program
                 continue;
 
             ICommand command = CommandParser.Parse(input, todos, entered);
-            command.Execute();
+            try
+            {
+                command.Execute();
+            }
+            catch (IOException error)
+            {
+                Console.WriteLine($"Ошибка записи данных: {error.Message}");
+                return;
+            }
         }
     }
 
