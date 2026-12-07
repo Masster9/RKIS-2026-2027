@@ -32,6 +32,8 @@ public sealed class TodoItem
         LastUpdate = DateTime.Now;
     }
 
+    internal TodoItem Copy() => new(Text, Status, LastUpdate);
+
     internal string Preview()
     {
         string singleLine = Text.Replace('\r', ' ').Replace('\n', ' ');

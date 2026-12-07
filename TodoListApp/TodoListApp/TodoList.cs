@@ -10,7 +10,13 @@ public sealed class TodoList : IEnumerable<TodoItem>
 
     public TodoItem this[int index] => items[index];
 
-    public void Add(TodoItem item) => items.Add(item);
+    public void Add(TodoItem item) => Insert(Count, item);
+
+    internal void Insert(int index, TodoItem item) => items.Insert(index, item);
+
+    public void Update(int index, string text) => this[index].UpdateText(text);
+
+    internal void Restore(int index, TodoItem item) => items[index] = item.Copy();
 
     public void Delete(int index) => items.RemoveAt(index);
 

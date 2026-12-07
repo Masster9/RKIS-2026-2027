@@ -10,6 +10,8 @@ public static class CommandParser
         {
             "help" => new HelpCommand(),
             "exit" => new ExitCommand(),
+            "undo" => new UndoCommand(),
+            "redo" => new RedoCommand(),
             "profile" => new ProfileCommand(),
             "add" => new AddCommand(ExtractText(args), args is "--multiline" or "--multi-line" or "-m"),
             "view" => ParseView(args),

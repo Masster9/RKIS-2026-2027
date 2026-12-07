@@ -1,27 +1,35 @@
 #nullable enable
 namespace TodoListApp;
 
-public sealed class AddCommand(string text, bool multiline) : ICommand
+public sealed class AddCommand(string text, bool multiline) : ChangeCommand
 {
-    public TodoList Todos => AppInfo.Todos;
     public string Text { get; } = text;
     public bool Multiline { get; } = multiline;
+    private TodoItem? added;
+    private int index;
 
-    public void Execute()
+    protected override void Apply()
     {
-        string? value = Multiline ? Program.ReadMultiline() : Text;
-        if (value is null)
-            return;
-        if (string.IsNullOrWhiteSpace(value))
+        if (added is null)
         {
-            Console.WriteLine("Укажите текст задачи.");
-            return;
-        }
+            string? value = Multiline ? Program.ReadMultiline() : Text;
+            if (value is null)
+                return;
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                Console.WriteLine("Укажите текст задачи.");
+                return;
+            }
 
-        Todos.Add(new TodoItem(value));
-        FileManager.SaveTodos(Todos, Program.TodoFilePath);
-        Console.WriteLine($"Задача добавлена: {value}");
+            added = new TodoItem(value);
+            index = Todos.Count;
+        }
+        Todos.Insert(index, added);
+        Changed = true;
+        Console.WriteLine($"Задача добавлена: {added.Text}");
     }
+
+    protected override void Revert() => Todos.Delete(index);
 }
 
 public sealed class ViewCommand(bool showIndex, bool showDone, bool showDate) : ICommand
@@ -47,42 +55,51 @@ public sealed class ReadCommand(int index) : ICommand
     }
 }
 
-public sealed class StatusCommand(int index, TodoStatus status) : ICommand
+public sealed class StatusCommand(int index, TodoStatus status) : ChangeCommand
 {
-    public TodoList Todos => AppInfo.Todos;
     public int Index { get; } = index;
     public TodoStatus Status { get; } = status;
+    private TodoItem previous = null!;
 
-    public void Execute()
+    protected override void Apply()
     {
+        previous = Todos[Index].Copy();
         Todos.SetStatus(Index, Status);
-        FileManager.SaveTodos(Todos, Program.TodoFilePath);
+        Changed = true;
     }
+
+    protected override void Revert() => Todos.Restore(Index, previous);
 }
 
-public sealed class DeleteCommand(int index) : ICommand
+public sealed class DeleteCommand(int index) : ChangeCommand
 {
-    public TodoList Todos => AppInfo.Todos;
     public int Index { get; } = index;
+    private TodoItem deleted = null!;
 
-    public void Execute()
+    protected override void Apply()
     {
+        deleted = Todos[Index];
         Todos.Delete(Index);
-        FileManager.SaveTodos(Todos, Program.TodoFilePath);
+        Changed = true;
     }
+
+    protected override void Revert() => Todos.Insert(Index, deleted);
 }
 
-public sealed class UpdateCommand(int index, string text) : ICommand
+public sealed class UpdateCommand(int index, string text) : ChangeCommand
 {
-    public TodoList Todos => AppInfo.Todos;
     public int Index { get; } = index;
     public string Text { get; } = text;
+    private TodoItem previous = null!;
 
-    public void Execute()
+    protected override void Apply()
     {
-        Todos.GetItem(Index)?.UpdateText(Text);
-        FileManager.SaveTodos(Todos, Program.TodoFilePath);
+        previous = Todos[Index].Copy();
+        Todos.Update(Index, Text);
+        Changed = true;
     }
+
+    protected override void Revert() => Todos.Restore(Index, previous);
 }
 
 public sealed class ProfileCommand : ICommand
@@ -107,6 +124,8 @@ public sealed class HelpCommand : ICommand
             status <idx> <статус> — NotStarted, InProgress, Completed, Postponed, Failed
             delete <idx> — удалить задачу
             update <idx> "новый текст" — изменить текст
+            undo — отменить последнее изменение
+            redo — вернуть отменённое изменение
             exit — выйти из программы
             """);
     }
@@ -120,4 +139,34 @@ public sealed class ExitCommand : ICommand
 internal sealed class InvalidCommand(string message) : ICommand
 {
     public void Execute() => Console.WriteLine(message);
+}
+
+public sealed class UndoCommand : ICommand
+{
+    public void Execute()
+    {
+        if (!AppInfo.UndoStack.TryPop(out ICommand? command))
+        {
+            Console.WriteLine("Отменять нечего.");
+            return;
+        }
+        command.Unexecute();
+        AppInfo.RedoStack.Push(command);
+        Console.WriteLine("Изменение отменено.");
+    }
+}
+
+public sealed class RedoCommand : ICommand
+{
+    public void Execute()
+    {
+        if (!AppInfo.RedoStack.TryPop(out ICommand? command))
+        {
+            Console.WriteLine("Повторять нечего.");
+            return;
+        }
+        command.Execute();
+        AppInfo.UndoStack.Push(command);
+        Console.WriteLine("Изменение повторено.");
+    }
 }

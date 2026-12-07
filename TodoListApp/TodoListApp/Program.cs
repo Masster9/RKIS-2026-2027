@@ -45,7 +45,10 @@ class Program
             ICommand command = CommandParser.Parse(input);
             try
             {
-                command.Execute();
+                if (command is ChangeCommand change)
+                    change.ExecuteAndRemember();
+                else
+                    command.Execute();
             }
             catch (IOException error)
             {
