@@ -5,7 +5,17 @@ namespace TodoListApp;
 
 public sealed class TodoList : IEnumerable<TodoItem>
 {
-    private readonly List<TodoItem> items = new();
+    private readonly List<TodoItem> items;
+
+    public TodoList() : this(new List<TodoItem>())
+    {
+    }
+
+    internal TodoList(List<TodoItem> items)
+    {
+        this.items = items;
+    }
+
     public int Count => items.Count;
 
     public TodoItem this[int index] => items[index];

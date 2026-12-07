@@ -11,24 +11,54 @@ public static class FileManager
             Directory.CreateDirectory(dirPath);
     }
 
-    public static void SaveProfile(Profile profile, string filePath)
+    public static void SaveProfiles(IEnumerable<Profile> profiles, string filePath)
     {
-        WriteLines(filePath, new[]
+        var lines = new List<string> { "Id;Login;Password;FirstName;LastName;BirthYear" };
+        foreach (Profile profile in profiles)
         {
-            $"{Encode(profile.FirstName)};{Encode(profile.LastName)};{profile.BirthYear}"
-        });
+            lines.Add($"{profile.Id};{Encode(profile.Login)};{Encode(profile.Password)};" +
+                $"{Encode(profile.FirstName)};{Encode(profile.LastName)};{profile.BirthYear}");
+        }
+        WriteLines(filePath, lines);
     }
 
-    public static Profile LoadProfile(string filePath)
+    public static List<Profile> LoadProfiles(string filePath)
+    {
+        var profiles = new List<Profile>();
+        if (!File.Exists(filePath))
+            return profiles;
+
+        foreach (string line in File.ReadLines(filePath))
+        {
+            if (line.Length == 0 || line == "Id;Login;Password;FirstName;LastName;BirthYear")
+                continue;
+            string[] data = SplitRow(line);
+            if (data.Length != 6 || !Guid.TryParse(data[0], out Guid id) || id == Guid.Empty ||
+                !TryParseBirthYear(data[5], out int birthYear))
+                throw new InvalidDataException("Неверная строка в profile.csv.");
+
+            string login = Decode(data[1]);
+            if (string.IsNullOrWhiteSpace(login) || profiles.Any(profile => profile.Id == id ||
+                profile.Login.Equals(login, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("Неверный или повторяющийся логин в profile.csv.");
+
+            profiles.Add(new Profile(id, login, Decode(data[2]), Decode(data[3]), Decode(data[4]), birthYear));
+        }
+        return profiles;
+    }
+
+    internal static bool MatchesLegacyProfile(Profile profile, string filePath)
     {
         if (!File.Exists(filePath))
-            throw new FileNotFoundException("Файл профиля отсутствует.", filePath);
+            return false;
 
         string[] data = SplitRow(File.ReadAllText(filePath).TrimEnd('\r', '\n'));
-        if (data.Length != 3 || !int.TryParse(data[2], out int year) || year < 1 || year > DateTime.Now.Year)
-            throw new InvalidDataException("Неверный формат profile.txt.");
-        return new Profile(Decode(data[0]), Decode(data[1]), year);
+        return data.Length == 3 && TryParseBirthYear(data[2], out int year) && year == profile.BirthYear &&
+            Decode(data[0]) == profile.FirstName && Decode(data[1]) == profile.LastName;
     }
+
+    internal static bool TryParseBirthYear(string input, out int year) =>
+        int.TryParse(input, out year) && year > 0 && year <= DateTime.Now.Year;
 
     public static void SaveTodos(TodoList todos, string filePath)
     {

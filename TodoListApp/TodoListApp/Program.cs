@@ -11,78 +11,149 @@ class Program
     {
         Console.WriteLine("Работу выполнили Киснер и Маркелов");
         string dataDir = Path.Combine(Environment.CurrentDirectory, "data");
-        string profilePath = Path.Combine(dataDir, "profile.txt");
-        TodoFilePath = Path.Combine(dataDir, "todo.csv");
+        string profilesPath = Path.Combine(dataDir, "profile.csv");
 
-        Profile? entered;
         try
         {
             FileManager.EnsureDataDirectory(dataDir);
-            entered = File.Exists(profilePath) ? FileManager.LoadProfile(profilePath) : ReadProfile();
-            if (entered is null)
-                return;
-            if (!File.Exists(profilePath))
-                FileManager.SaveProfile(entered, profilePath);
+            AppInfo.Profiles = FileManager.LoadProfiles(profilesPath);
+            if (!File.Exists(profilesPath))
+                FileManager.SaveProfiles(AppInfo.Profiles, profilesPath);
 
-            AppInfo.CurrentProfile = entered;
-            AppInfo.Todos = FileManager.LoadTodos(TodoFilePath);
-            if (!File.Exists(TodoFilePath))
-                FileManager.SaveTodos(AppInfo.Todos, TodoFilePath);
-        }
-        catch (IOException error)
-        {
-            Console.WriteLine($"Ошибка чтения данных: {error.Message}");
-            return;
-        }
-        while (!ExitRequested)
-        {
-            string? input = ReadInput(Prompt);
-            if (input is null)
-                break;
-            if (string.IsNullOrWhiteSpace(input))
-                continue;
-
-            ICommand command = CommandParser.Parse(input);
-            try
+            while (!ExitRequested)
             {
+                if (AppInfo.CurrentProfileId is null && !SelectProfile(dataDir, profilesPath))
+                    return;
+
+                string? input = ReadInput(Prompt);
+                if (input is null)
+                    return;
+                if (string.IsNullOrWhiteSpace(input))
+                    continue;
+
+                ICommand command = CommandParser.Parse(input);
                 if (command is ChangeCommand change)
                     change.ExecuteAndRemember();
                 else
                     command.Execute();
             }
-            catch (IOException error)
-            {
-                Console.WriteLine($"Ошибка записи данных: {error.Message}");
-                return;
-            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Console.WriteLine($"Ошибка работы с данными: {error.Message}");
         }
     }
 
-    static string? ReadInput(string message)
+    private static bool SelectProfile(string dataDir, string profilesPath)
+    {
+        while (true)
+        {
+            string? choice = ReadInput("Войти в существующий профиль? [y/n] ")?.Trim().ToLowerInvariant();
+            if (choice is null)
+                return false;
+            if (choice is not ("y" or "n"))
+            {
+                Console.WriteLine("Введите y или n.");
+                continue;
+            }
+
+            string? login = ReadInput("Логин: ")?.Trim();
+            if (login is null)
+                return false;
+            if (login.Length == 0)
+            {
+                Console.WriteLine("Логин не может быть пустым.");
+                continue;
+            }
+
+            Profile? existing = AppInfo.Profiles.Find(p => p.Login.Equals(login, StringComparison.OrdinalIgnoreCase));
+            if (choice == "n" && existing is not null)
+            {
+                Console.WriteLine("Логин уже занят.");
+                continue;
+            }
+
+            string? password = ReadPassword();
+            if (password is null)
+                return false;
+            if (choice == "y")
+            {
+                if (existing is null || !existing.CheckPassword(password))
+                {
+                    Console.WriteLine("Неверный логин или пароль.");
+                    continue;
+                }
+                OpenProfile(dataDir, existing);
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                Console.WriteLine("Пароль не может быть пустым.");
+                continue;
+            }
+
+            string? firstName = ReadInput("Введите имя: ");
+            string? lastName = ReadInput("Введите фамилию: ");
+            if (firstName is null || lastName is null)
+                return false;
+
+            int year;
+            while (true)
+            {
+                string? input = ReadInput("Введите год рождения: ");
+                if (input is null)
+                    return false;
+                if (FileManager.TryParseBirthYear(input, out year))
+                    break;
+                Console.WriteLine("Введите корректный год рождения.");
+            }
+
+            var profile = Profile.Create(login, password, firstName, lastName, year);
+            bool importLegacy = AppInfo.Profiles.Count == 0 &&
+                FileManager.MatchesLegacyProfile(profile, Path.Combine(dataDir, "profile.txt"));
+
+            OpenProfile(dataDir, profile, importLegacy);
+            AppInfo.Profiles.Add(profile);
+            FileManager.SaveProfiles(AppInfo.Profiles, profilesPath);
+            return true;
+        }
+    }
+
+    private static void OpenProfile(string dataDir, Profile profile, bool importLegacy = false)
+    {
+        TodoFilePath = Path.Combine(dataDir, $"todos_{profile.Id}.csv");
+        TodoList todos = FileManager.LoadTodos(importLegacy ? Path.Combine(dataDir, "todo.csv") : TodoFilePath);
+        if (!File.Exists(TodoFilePath))
+            FileManager.SaveTodos(todos, TodoFilePath);
+        AppInfo.SignIn(profile, todos);
+    }
+
+    private static string? ReadInput(string message)
     {
         Console.Write(message);
         return Console.ReadLine();
     }
 
-    static Profile? ReadProfile()
+    private static string? ReadPassword()
     {
-        string? firstName = ReadInput("Введите имя: ");
-        string? lastName = ReadInput("Введите фамилию: ");
-        if (firstName is null || lastName is null)
-            return null;
+        if (Console.IsInputRedirected)
+            return ReadInput("Пароль: ");
 
+        Console.Write("Пароль: ");
+        var password = new System.Text.StringBuilder();
         while (true)
         {
-            string? input = ReadInput("Введите год рождения: ");
-            if (input is null)
-                return null;
-            if (int.TryParse(input, out int birthYear) && birthYear > 0 && birthYear <= DateTime.Now.Year)
+            ConsoleKeyInfo key = Console.ReadKey(intercept: true);
+            if (key.Key == ConsoleKey.Enter)
             {
-                var user = new Profile(firstName, lastName, birthYear);
-                Console.WriteLine($"Добавлен пользователь {user.GetInfo()}");
-                return user;
+                Console.WriteLine();
+                return password.ToString();
             }
-            Console.WriteLine("Введите корректный год рождения.");
+            if (key.Key == ConsoleKey.Backspace && password.Length > 0)
+                password.Length--;
+            else if (!char.IsControl(key.KeyChar))
+                password.Append(key.KeyChar);
         }
     }
 
